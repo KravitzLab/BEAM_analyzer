@@ -142,40 +142,92 @@ function renderQCPreview() {
   })), {responsive: true, displaylogo: false, displayModeBar: false});
 }
 
-function buildViewSpecs(view) {
-  if (view === 'Circadian') {
-    return [
-      ['24-hour activity (95% CI)', () => miniTimeseries('rolled')],
-      ['Multi-day activity (95% CI)', () => miniTimeseries('multi')],
-      ...['Light_activity', 'Dark_activity', 'Dark_light_ratio', 'Interdaily_stability',
-        'Intradaily_variability', 'Relative_amplitude', 'Amplitude_z', 'Acrophase_ZT_signed', 'Cosinor_R2']
-        .filter(metric => availableMetrics().includes(metric))
-        .map(metric => [metricLabel(metric), () => miniMetric(metric, metricLabel(metric))])
-    ];
-  }
-  if (view === 'Correlations') {
-    updateCorrelationControls();
-    return [['Metric correlation', correlationPlot]];
-  }
-  return availableMetrics().filter(metric => chosenMetrics.has(metric))
-    .map(metric => [metricLabel(metric), () => miniMetric(metric, metricLabel(metric))]);
+function renderCircadianDashboard() {
+  refreshMetricPicker();
+  const metricsToPlot = availableMetrics().filter(metric => chosenMetrics.has(metric));
+  const panels = [
+    ['24-hour activity (95% CI)', () => miniTimeseries('rolled')],
+    ['Multi-day activity (95% CI)', () => miniTimeseries('multi')],
+    ...metricsToPlot.map(metric => [metricLabel(metric), () => miniMetric(metric, metricLabel(metric))])
+  ];
+  $('dashboardGrid').innerHTML = panels.map(([title], index) =>
+    `<div class="mini-card"><h3>${escapeHtml(title)}</h3><div class="mini-plot tinyPlot" id="dashboardPlot${index}"></div></div>`
+  ).join('');
+  return panels.map(([, render]) => render);
 }
 
-function updateCorrelationControls() {
-  const available = [...availableMetrics(), ...numericMetadataColumns()];
-  for (const [id, preferred] of [['correlationX', 'Mean_activity'], ['correlationY', 'Dark_light_ratio']]) {
-    const menu = $(id);
-    const previous = menu.value;
-    menu.replaceChildren(...available.map(metric => new Option(metricLabel(metric), metric)));
-    const alternative = available.find(metric => id === 'correlationX' || metric !== $('correlationX').value);
-    menu.value = available.includes(previous) ? previous : available.includes(preferred) ? preferred : alternative || '';
-    menu.disabled = !available.length;
-  }
+let correlationMetrics = null;
+
+function resetCorrelationPicker() {
+  $('correlationPicker').replaceChildren();
+  $('correlationSummary').textContent = '';
 }
 
-function resetCorrelationControls() {
-  for (const id of ['correlationX', 'correlationY']) $(id).disabled = true;
-  $('correlationResult').textContent = '';
+function renderCorrelationMatrix() {
+  const numericMetadata = numericMetadataColumns();
+  const available = [...availableMetrics(), ...numericMetadata];
+  const defaults = ['Mean_activity', 'Dark_light_ratio', 'Inactive_percent', 'Relative_amplitude'];
+  const selection = correlationMetrics ?? new Set([...defaults.filter(metric => available.includes(metric)),
+    ...available.filter(metric => !defaults.includes(metric))].slice(0, 4));
+  const picker = $('correlationPicker');
+  picker.replaceChildren(...available.map(metric => {
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = selection.has(metric);
+    box.onchange = () => {
+      correlationMetrics = selection;
+      if (box.checked) correlationMetrics.add(metric);
+      else correlationMetrics.delete(metric);
+      generateDashboard();
+    };
+    label.append(box, ' ' + metricLabel(metric));
+    return label;
+  }));
+  const picked = available.filter(metric => selection.has(metric));
+  const grid = $('dashboardGrid');
+  grid.style.setProperty('--correlation-columns', picked.length);
+  grid.replaceChildren();
+  if (picked.length < 2) {
+    $('correlationSummary').textContent = 'Select at least two metrics in the sidebar.';
+    return [];
+  }
+  const unit = statUnit === 'Mouse' ? 'mouse' : 'recording';
+  $('correlationSummary').textContent =
+    `One point per ${unit}. Fits and Pearson p-values pool groups. BH adjusts across the displayed pairs. Each pair omits missing values.`;
+
+  const selectedMetadata = numericMetadata.filter(metric => selection.has(metric));
+  const source = metrics.map(row => {
+    const values = { ...row };
+    for (const metric of selectedMetadata) {
+      values[metric] = String(row[metric] ?? '').trim() ? Number(row[metric]) : NaN;
+    }
+    return values;
+  });
+  const observations = statisticalMetrics(source);
+  const pairs = [];
+  for (const [rowIndex, yMetric] of picked.entries()) {
+    for (const [columnIndex, xMetric] of picked.slice(0, rowIndex).entries()) {
+      const valid = observations.filter(row => Number.isFinite(row[xMetric]) && Number.isFinite(row[yMetric]));
+      pairs.push({rowIndex, columnIndex, xMetric, yMetric, valid, fit: correlationFit(valid, xMetric, yMetric)});
+    }
+  }
+  const adjusted = bh(pairs.map(({fit}) => fit?.p ?? NaN));
+  for (const [index, metric] of picked.entries()) {
+    const label = document.createElement('div');
+    label.className = 'correlation-diagonal';
+    label.style.gridArea = `${index + 1} / ${index + 1}`;
+    label.textContent = metricLabel(metric);
+    grid.append(label);
+  }
+  return pairs.map((pair, index) => {
+    const cell = document.createElement('div');
+    cell.className = 'mini-card correlation-cell';
+    cell.style.gridArea = `${pair.rowIndex + 1} / ${pair.columnIndex + 1}`;
+    cell.id = 'dashboardPlot' + index;
+    grid.append(cell);
+    return () => correlationPlot(pair, adjusted[index]);
+  });
 }
 
 function numericMetadataColumns() {
@@ -188,53 +240,46 @@ function numericMetadataColumns() {
   });
 }
 
-function correlationPlot() {
-  const xMetric = $('correlationX').value, yMetric = $('correlationY').value;
-  const metadata = numericMetadataColumns();
-  const source = metrics.map(row => {
-    const numeric = {};
-    for (const column of [xMetric, yMetric]) {
-      if (metadata.includes(column)) numeric[column] = String(row[column] ?? '').trim() ? Number(row[column]) : NaN;
-    }
-    return {...row, ...numeric};
-  });
-  const rows = statisticalMetrics(source).filter(row => Number.isFinite(row[xMetric]) && Number.isFinite(row[yMetric]));
-  const traces = [];
-  const layout = layoutBase(metricLabel(xMetric), metricLabel(yMetric), {showlegend: true, legend: {orientation: 'h', y: 1.14}});
-  const observed = new Map();
-  for (const row of rows) {
-    const group = groupFor(row);
-    if (!observed.has(group)) observed.set(group, []);
-    observed.get(group).push(row);
-  }
-  for (const [group, groupRows] of observed) {
-    traces.push({
-      x: groupRows.map(row => row[xMetric]), y: groupRows.map(row => row[yMetric]),
-      text: groupRows.map(row => escapeHtml(row.filename)), mode: 'markers', name: group,
-      marker: {color: groupColors[group], size: 8},
-      hovertemplate: '%{text}<br>X = %{x:.4g}<br>Y = %{y:.4g}<extra>%{fullData.name}</extra>'
-    });
-  }
-  const message = $('correlationResult');
-  if (xMetric === yMetric || rows.length < 3) {
-    message.textContent = xMetric && xMetric === yMetric ? 'Choose two different metrics.' : 'At least three paired values are needed for a fit.';
-    return {traces, layout};
-  }
+function correlationFit(rows, xMetric, yMetric) {
+  if (rows.length < 3) return null;
   const xs = rows.map(row => row[xMetric]), ys = rows.map(row => row[yMetric]);
   const xMean = meanValid(xs), yMean = meanValid(ys);
   const xx = xs.reduce((sum, x) => sum + (x - xMean) ** 2, 0);
   const yy = ys.reduce((sum, y) => sum + (y - yMean) ** 2, 0);
-  if (!xx || !yy) {
-    message.textContent = 'A fit requires variation in both metrics.';
-    return {traces, layout};
-  }
+  if (!xx || !yy) return null;
   const xy = xs.reduce((sum, x, i) => sum + (x - xMean) * (ys[i] - yMean), 0);
   const r = Math.max(-1, Math.min(1, xy / Math.sqrt(xx * yy)));
-  const p = Math.abs(r) === 1 ? 0 : ibeta((rows.length - 2) / 2, .5, 1 - r * r);
+  const p = ibeta((rows.length - 2) / 2, .5, 1 - r * r);
   const extent = xs.reduce(([min, max], x) => [Math.min(min, x), Math.max(max, x)], [Infinity, -Infinity]);
-  traces.push({x: extent, y: extent.map(x => yMean + xy / xx * (x - xMean)), mode: 'lines',
-    name: 'Pooled linear fit', line: {color: '#7e8997', dash: 'dash'}, hoverinfo: 'skip'});
-  message.textContent = `Pooled fit · n = ${rows.length} · r = ${r.toFixed(3)} · R² = ${(r*r).toFixed(3)} · ${p < .0001 ? 'p < 0.0001' : `p = ${p.toFixed(4)}`}`;
+  return { r2: r*r, p, x: extent, y: extent.map(x => yMean + xy / xx * (x - xMean)) };
+}
+
+function correlationPlot({xMetric, yMetric, valid, fit}, adjusted) {
+  const observed = new Map();
+  for (const row of valid) {
+    const group = groupFor(row);
+    if (!observed.has(group)) observed.set(group, []);
+    observed.get(group).push(row);
+  }
+  const traces = [...observed].map(([group, rows]) => ({
+    x: rows.map(row => row[xMetric]), y: rows.map(row => row[yMetric]),
+    text: rows.map(row => escapeHtml(row.filename)), mode: 'markers', name: group,
+    marker: {color: groupColors[group], size: 7, opacity: .7},
+    hovertemplate: '%{text}<br>X = %{x:.4g}<br>Y = %{y:.4g}<extra>%{fullData.name}</extra>'
+  }));
+  if (fit) traces.push({x: fit.x, y: fit.y, mode: 'lines',
+    name: 'Pooled linear fit', line: {color: '#8795a7', width: 1.5}, hoverinfo: 'skip'});
+  const pLabel = p => p < .001 ? '< 0.001' : '= ' + p.toFixed(3);
+  const title = fit
+    ? `R² = ${fit.r2.toFixed(3)} · n = ${valid.length}<br>p ${pLabel(fit.p)} · BH ${pLabel(adjusted)}`
+    : `Fit unavailable · n = ${valid.length}`;
+  const layout = miniLayout(metricLabel(xMetric), metricLabel(yMetric), {
+    title: {text: title, font: {size: 11}},
+    margin: {l: 52, r: 14, t: 50, b: 46},
+    showlegend: false
+  });
+  layout.xaxis.automargin = true;
+  layout.yaxis.automargin = true;
   return {traces, layout};
 }
 
@@ -246,7 +291,6 @@ function initWorkspace() {
     const row = key.find(meta => meta.filename === $('qcRecording').value);
     if (row) setRecordingExclusion(row, event.target.checked);
   };
-  for (const id of ['correlationX', 'correlationY']) $(id).onchange = generateDashboard;
   setupDropZone($('beamDropZone'), importWorkspaceFiles);
   setupDropZone($('keyDropZone'), importKeyFiles);
   refreshWorkspace();

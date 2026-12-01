@@ -36,7 +36,7 @@ function updateDurationLimit(){
  if(available<6 && sel!=='shared')slider.value='6';
 }
 function analysisPlotHours(){return trimCfg.mode==='shared'?sharedWindowHours:Math.max(1,Math.min(trimCfg.hours,commonAvailableHours||trimCfg.hours))}function download(name,text,mime='text/csv;charset=utf-8'){const b=new Blob([text],{type:mime}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}function csv(rows){return Papa.unparse(rows,{header:true,skipEmptyLines:false,escapeFormulae:true})}function table(node,rows,max=250){if(!rows.length){$(node).innerHTML='<p style="padding:12px">No rows to display.</p>';return}const cols=[...new Set(rows.flatMap(r=>Object.keys(r)))];$(node).innerHTML=`<table><thead><tr>${cols.map(c=>`<th>${escapeHtml(c)}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,max).map(r=>`<tr>${cols.map(c=>`<td>${escapeHtml(r[c]??'')}</td>`).join('')}</tr>`).join('')}</tbody></table>${rows.length>max?`<p style="padding:8px">Showing ${max} of ${rows.length.toLocaleString()} rows. Export CSV for all data.</p>`:''}`}
-function log(msg,kind=''){const el=$('message');const success=kind!=='error'&&/^Loaded \d+ CSV\(s\) into \d+ recordings/.test(msg);el.textContent=(success?'✓ ':'')+msg;el.classList.toggle('upload-success',success);el.classList.toggle('upload-error',kind==='error');el.style.color=kind==='error'?'#b63e3e':'#187553'}function notify(id,msg,warn=false){$(id).textContent=msg;$(id).classList.toggle('warn',warn)}function jump(panel, view='Analysis') {
+function log(msg,kind=''){const el=$('message');const success=kind!=='error'&&/^Loaded \d+ CSV\(s\) into \d+ recordings/.test(msg);el.textContent=(success?'✓ ':'')+msg;el.classList.toggle('upload-success',success);el.classList.toggle('upload-error',kind==='error');el.style.color=kind==='error'?'#b63e3e':'#187553'}function notify(id,msg,warn=false){$(id).textContent=msg;$(id).classList.toggle('warn',warn)}function jump(panel, view='Circadian') {
  const destination = document.querySelector(`.nav[data-panel="${panel}"]${panel === 'plots' ? `[data-view="${view}"]` : ''}`);
  if (!destination) return;
  beamView = view;
@@ -48,9 +48,10 @@ function log(msg,kind=''){const el=$('message');const success=kind!=='error'&&/^
   else button.removeAttribute('aria-current');
  });
  document.querySelectorAll('.panel').forEach(section=>section.classList.toggle('active',section.id===panel));
- $('statisticsSection').hidden=panel!=='plots'||view!=='Analysis';
- $('metricsOptions').hidden=panel!=='plots'||view!=='Analysis';
- $('correlationControls').hidden=panel!=='plots'||view!=='Correlations';
+ $('statisticsSection').hidden=panel!=='plots'||view!=='Circadian';
+ $('metricsOptions').hidden=panel!=='plots'||view!=='Circadian';
+ $('correlationOptions').hidden=panel!=='plots'||view!=='Correlations';
+ $('correlationSummary').hidden=panel!=='plots'||view!=='Correlations';
  $('dashboardGrid').dataset.view=view;
  document.querySelector('.app-scroll').scrollTop=0;
  refreshWorkspace();
@@ -327,22 +328,22 @@ async function generateDashboard(){
  if(!$('plots').classList.contains('active'))return;
  if(dashboardBusy){dashboardNeedsRefresh=true;return;}
  if(typeof Plotly==='undefined'){$('dashboardStatus').classList.add('error');$('dashboardStatus').textContent='Plotting library could not load. Check your internet connection and reload the page.';return;}
- if(!files.length){dashboardPlotIds=[];resetCorrelationControls();refreshDashboardButtons();$('analysisGroupSummary').replaceChildren();$('dashboardStatus').classList.remove('error');$('dashboardStatus').textContent='Upload BEAM data or load the sample to generate plots.';$('dashboardGrid').innerHTML='';$('dashboardStats').innerHTML='';dashboardPlotIds=[];return;}
+ if(!files.length){dashboardPlotIds=[];resetCorrelationPicker();refreshDashboardButtons();$('analysisGroupSummary').replaceChildren();$('dashboardStatus').classList.remove('error');$('dashboardStatus').textContent='Upload BEAM data or load the sample to generate plots.';$('dashboardGrid').innerHTML='';$('dashboardStats').innerHTML='';dashboardPlotIds=[];return;}
  dashboardBusy=true;
  dashboardPlotIds=[];refreshDashboardButtons();
  $('dashboardStatus').classList.remove('error');$('dashboardStatus').textContent='Generating dashboard…';await new Promise(r=>setTimeout(r,35));
  try{
   if(!$('plots').classList.contains('active'))return;
   if(!groups.length)buildGroups();renderAnalysisGroupSummary();if(dataDirty||!analysisRows.length)runAnalysis();
-  if(!analysisRows.length){resetCorrelationControls();$('dashboardGrid').innerHTML='';dashboardPlotIds=[];$('dashboardStats').innerHTML='';$('dashboardStatus').classList.add('error');$('dashboardStatus').textContent=emptyReason();return;}
-  refreshMetricPicker();const view=beamView;const specs=buildViewSpecs(view);dashboardPlotIds=specs.map((_,i)=>'dashboardPlot'+i);
-  $('dashboardGrid').innerHTML=specs.map(([title],i)=>`<div class="mini-card"><h3>${escapeHtml(title)}</h3><div class="mini-plot tinyPlot" id="dashboardPlot${i}"></div></div>`).join('');
-  if(!specs.length)$('dashboardGrid').innerHTML='<p class="empty-state">Select metrics in the sidebar to display plots.</p>';
-  for(let i=0;i<specs.length;i++){
-   let chart=specs[i][1]();
+  if(!analysisRows.length){resetCorrelationPicker();$('dashboardGrid').innerHTML='';dashboardPlotIds=[];$('dashboardStats').innerHTML='';$('dashboardStatus').classList.add('error');$('dashboardStatus').textContent=emptyReason();return;}
+  const view=beamView;
+  const charts=view==='Correlations'?renderCorrelationMatrix():renderCircadianDashboard();
+  dashboardPlotIds=charts.map((_,i)=>'dashboardPlot'+i);
+  for(let i=0;i<charts.length;i++){
+   const chart=charts[i]();
    await Plotly.newPlot(dashboardPlotIds[i],chart.traces,themedLayout(chart.layout),{responsive:true,displaylogo:false,displayModeBar:false});
   }
-  if(view==='Analysis')renderDashboardStats();
+  if(view==='Circadian')renderDashboardStats();
   $('dashboardStatus').textContent='';
  }catch(err){dashboardPlotIds=[];console.error(err);$('dashboardStatus').classList.add('error');$('dashboardStatus').textContent='Plotting failed: '+err.message+' — Check data columns and trim settings. Adjust your settings to retry.';}
  finally{dashboardBusy=false;refreshDashboardButtons();if(dashboardNeedsRefresh){dashboardNeedsRefresh=false;generateDashboard();}}

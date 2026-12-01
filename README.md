@@ -9,7 +9,7 @@ A free, browser-based tool for analyzing activity and circadian rhythms from BEA
 3. In **Upload Key**, import an optional CSV or Excel key, edit metadata, and export a copy.
 4. In **Select Data**, set the analysis window and review the coverage table.
 5. In **Quality Control**, inspect recordings and mark exclusions. Export the key to retain those exclusions.
-6. Use **Analysis** for group comparisons, **Circadian analysis** for activity time courses and rhythm metrics, or **Correlational analyses** to compare metrics and numeric metadata.
+6. Use **Circadian analysis** for activity time courses, rhythm metrics, and group comparisons. Use **Correlational analyses** for a scatterplot matrix of activity metrics and numeric metadata.
 7. **Save session** downloads a local `.beam` file for reopening your analysis later.
 
 ## Privacy
