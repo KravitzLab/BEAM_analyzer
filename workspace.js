@@ -21,6 +21,7 @@ function setRecordingExclusion(row, excluded) {
   renderKey();
   buildGroups();
   refreshQC();
+  generateDashboard();
 }
 
 function updateThemeButton() {
@@ -32,6 +33,35 @@ function updateThemeButton() {
 
 function significantColor() {
   return document.documentElement.dataset.theme === 'dark' ? '#f0a2a2' : '#ac4949';
+}
+
+function renderExclusions(listId, countId) {
+  const list = $(listId);
+  const activeFilename = list.contains(document.activeElement) ? document.activeElement.dataset.filename : null;
+  const records = new Map(key.map(row => [row.filename, row]));
+  let excludedCount = 0;
+  let focusTarget;
+  const labels = files.map(file => {
+    const row = records.get(file.filename);
+    const ambiguous = row?.match_status === 'Ambiguous';
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.dataset.filename = file.filename;
+    box.checked = keyExcluded(row) || ambiguous;
+    box.disabled = !row || ambiguous;
+    if (box.checked) excludedCount++;
+    if (file.filename === activeFilename) focusTarget = box;
+    if (ambiguous) label.title = 'Resolve the ambiguous match in Upload Key.';
+    box.onchange = () => setRecordingExclusion(row, box.checked);
+    label.append(box, stem(file.filename));
+    return label;
+  });
+  $(countId).textContent = `Excluded (${excludedCount})`;
+  const scrollTop = list.scrollTop;
+  list.replaceChildren(...labels);
+  list.scrollTop = scrollTop;
+  focusTarget?.focus({preventScroll: true});
 }
 
 function refreshWorkspace() {
@@ -54,7 +84,9 @@ function refreshWorkspace() {
       : 'Upload recordings to see coverage and adjust the analysis window.';
     table('coverageTable', durationInfo());
   }
+  if ($('plots').classList.contains('active')) renderExclusions('analysisExclusions', 'analysisExclusionCount');
   if ($('quality').classList.contains('active')) {
+    renderExclusions('qcExclusions', 'qcExclusionCount');
     renderQCTable();
     const previous = $('qcRecording').value;
     opt('qcRecording', files.map(file => file.filename));
@@ -92,8 +124,6 @@ function renderQCPreview() {
   const recording = files.find(file => file.filename === $('qcRecording').value);
   const row = key.find(meta => meta.filename === recording?.filename);
   const ambiguous = row?.match_status === 'Ambiguous';
-  $('qcExclude').checked = Boolean(recording && isExcluded(recording.filename));
-  $('qcExclude').disabled = !row || ambiguous;
   $('qcRecordingStatus').textContent = ambiguous ? 'Resolve the ambiguous match in Upload Key.' : '';
   graph.hidden = !recording || typeof Plotly === 'undefined';
   if (graph.hidden) return;
@@ -287,10 +317,6 @@ function initWorkspace() {
   updateThemeButton();
   $('continueToKey').onclick = () => jump('keyPanel');
   $('qcRecording').onchange = renderQCPreview;
-  $('qcExclude').onchange = event => {
-    const row = key.find(meta => meta.filename === $('qcRecording').value);
-    if (row) setRecordingExclusion(row, event.target.checked);
-  };
   setupDropZone($('beamDropZone'), importWorkspaceFiles);
   setupDropZone($('keyDropZone'), importKeyFiles);
   refreshWorkspace();

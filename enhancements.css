@@ -98,3 +98,9 @@ html[data-theme=dark] .dash-significant { color: #f0a2a2; }
 html[data-theme=dark] :is(.field > label, .key-toolbar-title, .key-toolbar-title #keyCount) { color: var(--ink); }
 html[data-theme=dark] :is(.sidebar-controls details, .sidebar-trim) { border-color: var(--line); }
 #filesTable[hidden] { display: none; }
+
+.sidebar-group-controls h3 { margin: 10px 0 4px; }
+.exclusion-controls > div { max-height: 250px; overflow: auto; margin-top: 6px; }
+.exclusion-controls label { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 12px; overflow-wrap: anywhere; }
+.exclusion-controls input { width: 14px; height: 14px; min-height: 0; margin: 0; flex: none; }
+.sidebar-trim > .sidebar-fields > .append-option { margin-bottom: 10px; }
