@@ -6,7 +6,7 @@ function decodeSampleZip(base64){
  return bytes;
 }
 $('loadSampleData').addEventListener('click',async()=>{
- const button=$('loadSampleData');button.disabled=true;button.textContent='Loading sample…';
+ const button=$('loadSampleData');workspaceImportPending=true;refreshWorkspace();button.textContent='Loading sample…';
  try{
   // Deliberately replace existing recordings rather than mixing them with demo data.
   pendingKeyRows=null;pendingKeyFilename='';
@@ -18,5 +18,5 @@ $('loadSampleData').addEventListener('click',async()=>{
   matchStagedKeyRows(BEAM_SAMPLE_KEY_ROWS,pendingKeyFilename);
   // Keep the standard successful BEAM upload confirmation, including its checkmark and bold green styling.
  }catch(err){log('Unable to load sample: '+err.message,'error');console.error(err)}
- finally{button.disabled=false;button.textContent='Load sample data'}
+ finally{workspaceImportPending=false;refreshWorkspace();button.textContent='Load sample data'}
 });

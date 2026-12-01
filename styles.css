@@ -16,7 +16,7 @@
 .upload-columns .quick-group{margin-top:10px;padding:11px}.upload-columns .quick-group .grid2{gap:9px}
 .upload-columns .tip{margin-top:8px}#metadataEditor>.field{max-width:420px}#metadataEditor .tablebox{max-height:520px}
 .panel#plots>.card:first-child{border-left:0}.panel#plots .dashboard-grid{margin-top:10px}
-.coverage-detail{padding:10px}#upload>.hidden{display:none}
+.coverage-detail{padding:10px}#keyPanel>.hidden{display:none}
 @media(max-width:1060px){.layout{grid-template-columns:200px minmax(0,1fr)}.upload-columns{grid-template-columns:1fr}}
 @media(max-width:700px){.layout{grid-template-columns:1fr}.side{max-height:none;position:static}.sidebar-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sidebar-controls h3{grid-column:1/-1}.sidebar-trim{grid-column:1/-1}.sidebar-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sidebar-controls .actions{flex-direction:row}.sidebar-controls .field{margin:0}}
 @media(max-width:470px){.sidebar-fields{grid-template-columns:1fr}}
@@ -77,9 +77,9 @@
 .sidebar-upload-card button#goToPlots{width:100%}
 .sidebar-upload-card #exportCombined{width:100%;margin-top:8px}
 .sidebar-upload-card #message{overflow-wrap:anywhere}
-#upload>.fullwidth-key-editor{margin:0;padding:20px 23px;width:100%}
-#upload>.fullwidth-key-editor .tablebox{max-height:calc(100vh - 250px);min-height:250px}
-#upload>.fullwidth-key-editor td input{width:155px!important}
+#keyPanel>.fullwidth-key-editor{margin:0;padding:20px 23px;width:100%}
+#keyPanel>.fullwidth-key-editor .tablebox{max-height:calc(100vh - 250px);min-height:250px}
+#keyPanel>.fullwidth-key-editor td input{width:155px!important}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.side{position:static;max-height:none}.sidebar-uploads{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.sidebar-upload-card{border:0;padding:0}.sidebar-upload-card .quick-group .grid2{grid-template-columns:1fr}}
 @media(max-width:550px){.sidebar-uploads{grid-template-columns:1fr}}
 \n/* Minimal workspace theme */
@@ -112,8 +112,8 @@ input[type=file]{font-size:11px}
 button{border-radius:7px;font-size:11px;padding:8px 10px;border-color:#dfe6ee;font-weight:650;color:#46556a}
 button.primary{background:#236cdd;color:#fff;border-color:#236cdd}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.info-dot:focus-visible{outline:2px solid #327ee6;outline-offset:2px}
-#upload>.fullwidth-key-editor{padding:17px 19px}
-#upload>.fullwidth-key-editor .tablebox{min-height:300px;max-height:calc(100vh - 230px)}
+#keyPanel>.fullwidth-key-editor{padding:17px 19px}
+#keyPanel>.fullwidth-key-editor .tablebox{min-height:300px;max-height:calc(100vh - 230px)}
 #metadataEditor .tip:empty{display:none}
 #metadataEditor .tip{background:#f4f8fe;border-color:#e4edf7;color:#566e8e;padding:7px 10px;margin:8px 0;font-size:11px}
 .key-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:14px;row-gap:8px;margin-bottom:12px}
@@ -217,14 +217,14 @@ header .privacy-note .info-dot{flex:none}
 .sidebar-uploads .sidebar-upload-card:first-child{border-bottom:0;padding-bottom:0}
 
 /* Compact key editor: field-specific widths instead of oversized generic inputs. */
-#upload>.fullwidth-key-editor .tablebox table{width:max-content;min-width:100%;table-layout:auto}
-#upload>.fullwidth-key-editor .tablebox th,
-#upload>.fullwidth-key-editor .tablebox td{padding:5px 6px}
-#upload>.fullwidth-key-editor .tablebox td input{width:88px!important;min-width:0!important;min-height:29px!important;padding:4px 6px!important;font-size:12px!important}
-#upload>.fullwidth-key-editor .tablebox td input[data-field="filename"]{width:225px!important}
-#upload>.fullwidth-key-editor .tablebox td input[data-field="device_id"]{width:67px!important}
-#upload>.fullwidth-key-editor .tablebox td input[data-field="Mouse_ID"],
-#upload>.fullwidth-key-editor .tablebox td input[data-field="Mouse ID"]{width:85px!important}
-#upload>.fullwidth-key-editor .tablebox td input[data-field="Gene"]{width:100px!important}
-#upload>.fullwidth-key-editor .tablebox td input[data-field="Genotype"]{width:92px!important}
-#upload>.fullwidth-key-editor .tablebox td input[data-field="match_status"]{width:102px!important}
+#keyPanel>.fullwidth-key-editor .tablebox table{width:max-content;min-width:100%;table-layout:auto}
+#keyPanel>.fullwidth-key-editor .tablebox th,
+#keyPanel>.fullwidth-key-editor .tablebox td{padding:5px 6px}
+#keyPanel>.fullwidth-key-editor .tablebox td input{width:88px!important;min-width:0!important;min-height:29px!important;padding:4px 6px!important;font-size:12px!important}
+#keyPanel>.fullwidth-key-editor .tablebox td input[data-field="filename"]{width:225px!important}
+#keyPanel>.fullwidth-key-editor .tablebox td input[data-field="device_id"]{width:67px!important}
+#keyPanel>.fullwidth-key-editor .tablebox td input[data-field="Mouse_ID"],
+#keyPanel>.fullwidth-key-editor .tablebox td input[data-field="Mouse ID"]{width:85px!important}
+#keyPanel>.fullwidth-key-editor .tablebox td input[data-field="Gene"]{width:100px!important}
+#keyPanel>.fullwidth-key-editor .tablebox td input[data-field="Genotype"]{width:92px!important}
+#keyPanel>.fullwidth-key-editor .tablebox td input[data-field="match_status"]{width:102px!important}

@@ -5,10 +5,12 @@ A free, browser-based tool for analyzing activity and circadian rhythms from BEA
 ## Quick start
 
 1. Open the [BEAM Analyzer](https://kravitzlab.github.io/BEAM_analyzer/).
-2. Upload one or more BEAM CSV files or a ZIP archive.
-3. Optionally upload a metadata key (CSV or Excel) or edit the key directly in the browser.
-4. Select your grouping variables and recording duration.
-5. Open the **Analysis** tab to explore plots, compare groups, and export results.
+2. In **Upload Data**, browse or drop BEAM CSV or ZIP files. The bundled sample opens with a matching key.
+3. In **Upload Key**, import an optional CSV or Excel key, edit metadata, and export a copy.
+4. In **Select Data**, set the analysis window and review the coverage table.
+5. In **Quality Control**, inspect recordings and mark exclusions. Export the key to retain those exclusions.
+6. Use **Analysis** for group comparisons, **Circadian analysis** for activity time courses and rhythm metrics, or **Correlational analyses** to compare metrics and numeric metadata.
+7. **Save session** downloads a local `.beam` file for reopening your analysis later.
 
 ## Privacy
 
