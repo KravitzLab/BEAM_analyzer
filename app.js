@@ -85,11 +85,57 @@ $('addColumn').onclick=()=>{let c=$('newColumn').value.trim();if(!c||!key.length
 $('resetKey').onclick=()=>{pendingKeyRows=null;pendingKeyFilename='';setKeyUploadStatus('');key=files.map(f=>({filename:f.filename,device_id:f.device,Mouse_ID:'',Gene:'',Genotype:'',Exclude:'0',Notes:'',match_status:'No key'}));applyTrim();renderKey();refreshGroupColumns();buildGroups();refreshQC()};
 $('exportKey').onclick=()=>{if(key.length)download('BEAM_metadata_key.csv',csv(key))};
 let pendingKeyRows=null,pendingKeyFilename='';function setKeyUploadStatus(text,kind=''){let el=$('keyUploadStatus');el.textContent=text;el.hidden=!text;el.className='key-upload-status'+(kind?' '+kind:'')}
-$('importKey').onclick=async()=>{const f=$('keyInput').files[0];if(!f)return;try{let rows;if(/\.xlsx?$/i.test(f.name)){const w=XLSX.read(await f.arrayBuffer(),{type:'array'});rows=XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]],{defval:''})}else rows=Papa.parse(await f.text(),{header:true,skipEmptyLines:true}).data;if(!rows.length)throw Error('Key contains no rows');pendingKeyRows=rows;pendingKeyFilename=f.name;if(!files.length){setKeyUploadStatus('Loaded '+f.name+'; waiting for recordings','good');return}matchStagedKeyRows(rows,f.name)}catch(e){setKeyUploadStatus('Key import failed: '+e.message,'bad')}};
+async function importKeyFiles(input) {
+ if(!input.length)return;
+ if(input.length!==1){
+  setKeyUploadStatus('Choose one metadata key at a time.','bad');
+  return;
+ }
+ const file=input[0];
+ const picker=$('keyInput');
+ if(picker.disabled)return;
+ picker.disabled=true;
+ try{
+  let rows;
+  if(/\.xlsx?$/i.test(file.name)){
+   const workbook=XLSX.read(await file.arrayBuffer(),{type:'array'});
+   rows=XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]],{defval:''});
+  }else if(/\.csv$/i.test(file.name)){
+   rows=Papa.parse(await file.text(),{header:true,skipEmptyLines:true}).data;
+  }else{
+   throw Error('Choose a CSV or Excel file.');
+  }
+  if(!rows.length)throw Error('Key contains no rows');
+  const normalized=normalizeMetadataKey(rows);
+  pendingKeyRows=rows;
+  pendingKeyFilename=file.name;
+  if(files.length){
+   matchStagedKeyRows(rows,file.name,normalized);
+   generateDashboard();
+  }else{
+   setKeyUploadStatus('Loaded '+file.name+'; waiting for recordings','good');
+  }
+ }catch(error){
+  setKeyUploadStatus('Key import failed: '+error.message,'bad');
+ }finally{
+  picker.disabled=false;
+ }
+}
 
-$('keyInput').addEventListener('change',async()=>{if(!$('keyInput').files.length)return;await $('importKey').onclick();$('keyInput').value=''});
-function matchStagedKeyRows(rows,name){
- const normalized=rows.map(canonicalKey);if(!normalized.some(k=>k.filename||k.Mouse_ID))throw Error('Key must contain Filename, File or Mouse_ID');
+$('keyInput').addEventListener('change',event=>{
+ const picker=event.currentTarget;
+ const input=[...picker.files];
+ picker.value='';
+ importKeyFiles(input);
+});
+
+function normalizeMetadataKey(rows){
+ const normalized=rows.map(canonicalKey);
+ if(!normalized.some(row=>row.filename||row.Mouse_ID))throw Error('Key must contain Filename, File or Mouse_ID');
+ return normalized;
+}
+
+function matchStagedKeyRows(rows,name,normalized=normalizeMetadataKey(rows)){
  const columns=[...new Set(normalized.flatMap(Object.keys))];let matched=0,ambiguous=0;
  key=files.map(f=>{const hits=matchKey(f,normalized),found=hits.length===1?hits[0]:null;if(found)matched++;if(hits.length>1)ambiguous++;return {...Object.fromEntries(columns.map(c=>[c,found?.[c]??''])),filename:f.filename,device_id:f.device,Mouse_ID:found?.Mouse_ID??'',Gene:found?.Gene??'',Genotype:found?.Genotype??'',Exclude:found?.Exclude??'0',Notes:found?.Notes??'',match_status:found?'Matched':hits.length?'Ambiguous':'Unmatched'}});
  dataDirty=true;metrics=[];analysisRows=[];refreshGroupColumns();applyTrim();renderAll();refreshQC();

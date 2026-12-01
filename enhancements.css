@@ -18,10 +18,10 @@ html[data-theme=dark] {
 }
 html, body { height: 100%; }
 body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
-body > header { flex: none; padding: 12px max(22px, calc((100% - 1436px) / 2)); align-items: center; gap: 14px; }
-.brand-heading { display: flex; align-items: baseline; gap: 10px; }
+body > header { flex: none; padding: 18px 30px 18px 10px; align-items: center; justify-content: flex-start; gap: 24px; }
 .app-version { color: var(--mute); font-size: 11px; }
-header .privacy-note { align-self: center; align-items: center; gap: 12px; margin-left: auto; }
+header .privacy-note { align-self: center; flex-direction: column; align-items: flex-end; gap: 4px; margin-left: auto; max-width: none; font-size: 14px; }
+header .privacy-note a { display: inline-flex; align-items: center; gap: 6px; }
 header .privacy-note a, .app-footer a { color: var(--beam-link); white-space: nowrap; }
 #themeToggle { padding: 3px 8px; font-size: 17px; }
 .app-navigation { width: 100%; flex: none; padding: 6px 22px 0; margin: 0 auto; }
@@ -35,7 +35,9 @@ html[data-theme=dark] .top-nav .nav.active {
 }
 .app-scroll { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
 .app-scroll > .app-content { width: 100%; flex: 1 0 auto; margin: 0 auto; padding: 14px 22px 24px; }
-.app-footer { flex: none; }
+.app-footer { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.app-footer > div { grid-column: 2; }
+.app-footer .app-version { justify-self: end; white-space: nowrap; }
 .side { top: 10px; max-height: calc(100dvh - 130px); }
 .side > div { width: 100%; }
 .panel-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -82,8 +84,10 @@ html[data-theme=dark] .dash-significant { color: #f0a2a2; }
   .side { max-height: none; }
 }
 @media (max-width: 650px) {
-  body > header { padding: 10px 12px; }
-  header .privacy-note { width: 100%; justify-content: flex-start; }
+  body > header { padding: 10px 12px; gap: 8px 12px; flex-wrap: wrap; }
+  header .privacy-note { width: 100%; align-items: flex-start; font-size: 12px; }
+  .app-footer { grid-template-columns: minmax(0, 1fr) auto; }
+  .app-footer > div { grid-column: 1; }
   .app-navigation, .app-scroll > .app-content { padding-left: 12px; padding-right: 12px; }
   .brand-heading h1 { font-size: 21px; }
   #dashboardGrid[data-view=Correlations] .mini-plot { height: 330px; }

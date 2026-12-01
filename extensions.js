@@ -1,5 +1,5 @@
 // BEAM-specific scientific and interface extensions. Loaded before app.js; initialization runs after it.
-const BEAM_VERSION='2.2.0';
+const BEAM_VERSION='2.2.1';
 let chosenMetrics=new Set(['Mean_activity','Night_z','Day_z','Amplitude_z','Acrophase_ZT_signed','Cosinor_R2','Dark_light_ratio','Inactive_percent','Interdaily_stability','Intradaily_variability','Relative_amplitude']),statUnit='Recording';
 function canonicalKey(r){const map={filename:'filename',file:'filename',mouseid:'Mouse_ID',id:'Mouse_ID',group:'Group',gene:'Gene',genotype:'Genotype',sex:'Sex',exclude:'Exclude',notes:'Notes'};return Object.fromEntries(Object.entries(r).map(([k,v])=>[map[k.toLowerCase().replace(/[^a-z0-9]/g,'')]||k.trim(),String(v??'').trim()]))}
 function matchKey(f,rows){const base=stem(f.filename).toLowerCase(),hits=rows.filter(k=>k.filename&&stem(k.filename.trim()).toLowerCase()===base);if(hits.length)return hits;return rows.filter(k=>{if(k.filename||!k.Mouse_ID)return false;const id=k.Mouse_ID.toLowerCase();const i=base.indexOf(id);for(let p=i;p>=0;p=base.indexOf(id,p+1)){if((p===0||/[^a-z0-9]/.test(base[p-1]))&&(p+id.length===base.length||/[^a-z0-9]/.test(base[p+id.length])))return true}return false})}

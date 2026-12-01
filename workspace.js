@@ -247,7 +247,12 @@ function initWorkspace() {
     if (row) setRecordingExclusion(row, event.target.checked);
   };
   for (const id of ['correlationX', 'correlationY']) $(id).onchange = generateDashboard;
-  const zone = $('beamDropZone');
+  setupDropZone($('beamDropZone'), importWorkspaceFiles);
+  setupDropZone($('keyDropZone'), importKeyFiles);
+  refreshWorkspace();
+}
+
+function setupDropZone(zone, importFiles) {
   zone.addEventListener('dragover', event => {
     event.preventDefault();
     zone.classList.add('drag-over');
@@ -258,7 +263,6 @@ function initWorkspace() {
   zone.addEventListener('drop', async event => {
     event.preventDefault();
     zone.classList.remove('drag-over');
-    await importWorkspaceFiles([...event.dataTransfer.files]);
+    await importFiles([...event.dataTransfer.files]);
   });
-  refreshWorkspace();
 }
